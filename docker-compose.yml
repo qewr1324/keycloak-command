@@ -1,0 +1,49 @@
+# services:
+#   keycloak:
+#     image: quay.io/keycloak/keycloak:latest
+#     command: start-dev
+#     environment:
+#       KC_BOOTSTRAP_ADMIN_USERNAME: admin
+#       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+#     ports:
+#       - "8080:8080"
+#     volumes:
+#       - ./providers:/opt/keycloak/providers
+#       - ./data:/opt/keycloak/data
+
+services:
+  keycloak-init:
+    image: alpine:latest
+    container_name: keycloak-init
+    command: chown -R 1000:1000 /data
+    volumes:
+      - keycloak-data:/data
+    networks:
+      - keycloak-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak-command-keycloak-1
+    depends_on:
+      keycloak-init:
+        condition: service_completed_successfully
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: dev-file
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./providers:/opt/keycloak/providers
+    networks:
+      - keycloak-net
+    restart: unless-stopped
+
+volumes:
+  keycloak-data:
+
+networks:
+  keycloak-net:
+    driver: bridge
